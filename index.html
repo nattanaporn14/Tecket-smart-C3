@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel 奢华环球旅行 - 尊享定制与机票预订</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --crimson-dark: #4A0408;
+      --crimson: #7A0C12;
+      --crimson-light: #9E1920;
+      --gold: #D4AF37;
+      --gold-light: #F3E5AB;
+      --gold-soft: #FAF3DC;
+      --ivory: #FDFBF7;
+    }
+
+    body {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif;
+      background-color: var(--ivory);
+      color: #2B1214;
+      margin: 0;
+    }
+
+    .bg-royal-gradient {
+      background: linear-gradient(135deg, #4A0408 0%, #7A0C12 52%, #5A060B 100%);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #D4AF37 0%, #F3E5AB 50%, #C59B27 100%);
+      color: #4A0408;
+      box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.48);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #7A0C12 0%, #4A0408 100%);
+      color: #F3E5AB;
+      box-shadow: 0 4px 14px rgba(74, 4, 8, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .btn-crimson:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .card-luxury {
+      background: #FFFFFF;
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      box-shadow: 0 10px 30px rgba(74, 4, 8, 0.06);
+    }
+
+    .gold-border-glow {
+      border: 1.5px solid #D4AF37;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+    }
+
+    /* 机舱座位样式 */
+    .seat-btn {
+      transition: all 0.16s ease;
+    }
+    .seat-available {
+      background: #FFFFFF;
+      border: 1.5px solid #D4AF37;
+      color: #7A0C12;
+    }
+    .seat-available:hover {
+      background: #FAF3DC;
+      transform: scale(1.05);
+    }
+    .seat-occupied {
+      background: #E5E0DC;
+      border: 1.5px solid #C8C0BA;
+      color: #8E847E;
+      cursor: not-allowed;
+    }
+    .seat-selected {
+      background: linear-gradient(135deg, #7A0C12, #4A0408);
+      border: 1.5px solid #D4AF37;
+      color: #F3E5AB;
+      box-shadow: 0 4px 10px rgba(122, 12, 18, 0.35);
+      transform: scale(1.06);
+    }
+
+    /* 表格 Google Sheets 风格 */
+    .sheet-table th,
+    .sheet-table td {
+      border: 1px solid #DFD7C8;
+      padding: 10px 12px;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    .sheet-table th {
+      background: #F4EFE4;
+      color: #4A0408;
+      font-weight: 700;
+    }
+
+    /* 纸质登机牌锯齿与虚线 */
+    .boarding-tear {
+      border-left: 2px dashed rgba(212, 175, 55, 0.75);
+    }
+    @media (max-width: 767px) {
+      .boarding-tear {
+        border-left: none;
+        border-top: 2px dashed rgba(212, 175, 55, 0.75);
+      }
+    }
+
+    /* 打印样式 */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-card {
+        box-shadow: none !important;
+        border: 1px solid #999 !important;
+      }
+    }
+
+    /* 隐藏滚动条美化 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部提示消息 Toast 容器 -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none no-print"></div>
+
+  <!-- 更换图片弹窗 Modal -->
+  <div id="image-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden border-2 border-[#D4AF37] shadow-2xl">
+      <div class="bg-royal-gradient px-5 py-4 flex items-center justify-between text-[#F3E5AB]">
+        <div>
+          <h3 class="text-lg font-bold tracking-wide">更换目的地风景图片</h3>
+          <p id="modal-city-label" class="text-xs text-[#FAF3DC]/90 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeImageModal()" class="text-2xl leading-none hover:text-white px-1">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-[#7A0C12] mb-1.5">方式一：上传本地风景照片</label>
+          <input id="modal-file-input" type="file" accept="image/*" class="w-full text-sm text-gray-700 border border-[#D4AF37]/60 rounded-xl p-2 bg-[#FDFBF7] cursor-pointer" />
+          <p class="text-xs text-gray-500 mt-1">支持 JPG、PNG、WEBP 格式，建议上传横向建筑或自然风光图。</p>
+        </div>
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-[#D4AF37]/40"></div>
+          <span class="px-3 text-xs text-gray-400">或者</span>
+          <div class="flex-grow border-t border-[#D4AF37]/40"></div>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-[#7A0C12] mb-1.5">方式二：粘贴图片直链地址</label>
+          <input id="modal-url-input" type="url" placeholder="https://示例网址/风景图.jpg" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button type="button" onclick="restoreDefaultImage()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">恢复默认图片</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeImageModal()" class="px-4 py-2 rounded-xl text-sm font-semibold border border-[#7A0C12]/30 text-[#7A0C12] hover:bg-[#FAF3DC] transition">取消</button>
+            <button type="button" onclick="applyCustomImage()" class="px-5 py-2 rounded-xl text-sm font-bold btn-gold">保存图片</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-royal-gradient text-white border-b-4 border-[#D4AF37] shadow-xl no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F3E5AB] via-[#D4AF37] to-[#9F7B13] p-[2px] shadow-lg flex-shrink-0">
+          <div class="w-full h-full rounded-[14px] bg-[#4A0408] flex items-center justify-center">
+            <svg class="w-7 h-7 text-[#F3E5AB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-wider text-[#F3E5AB]">Travel 奢华环球旅行</h1>
+          <p class="text-xs text-[#FAF3DC]/85 mt-0.5">尊享全球精品目的地定制 · 实时机舱选座 · 官方电子票据系统</p>
+        </div>
+      </div>
+
+      <!-- 实时预订摘要胶囊 -->
+      <div class="flex flex-wrap items-center gap-3 bg-[#360205]/70 border border-[#D4AF37]/50 rounded-2xl px-4 py-2.5 text-xs sm:text-sm">
+        <div>
+          <span class="text-[#F3E5AB]/75">当前目的地：</span>
+          <strong id="header-dest-text" class="text-white">北京（中国）</strong>
+        </div>
+        <span class="text-[#D4AF37]/50 hidden sm:inline">|</span>
+        <div>
+          <span class="text-[#F3E5AB]/75">预估总价：</span>
+          <strong id="header-price-text" class="text-[#F3E5AB] text-base">¥4,680</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 四步导航选项卡 -->
+    <nav class="bg-[#3A0306]/90 border-t border-[#D4AF37]/30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 overflow-x-auto no-scrollbar">
+        <div class="grid grid-cols-4 min-w-[620px] gap-2 py-2.5">
+          <button type="button" onclick="goToStep(1)" id="tab-step-1" class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+            <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+            <span>选择目的地</span>
+          </button>
+          <button type="button" onclick="goToStep(2)" id="tab-step-2" class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+            <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+            <span>填写信息与选座</span>
+          </button>
+          <button type="button" onclick="goToStep(3)" id="tab-step-3" class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+            <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+            <span>支付方式</span>
+          </button>
+          <button type="button" onclick="goToStep(4)" id="tab-step-4" class="step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition">
+            <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+            <span>票据、收据与数据表</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== 第一步：选择目的地 ==================== -->
+    <section id="step-1" class="space-y-6">
+      <div class="card-luxury rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-[#FAF3DC] text-[#7A0C12] border border-[#D4AF37]/60 mb-2">第一步 · 精选地标风光</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-[#4A0408]">甄选全球 11 大奢华旅行目的地</h2>
+          <p class="text-sm text-gray-600 mt-1">含中国 7 大名城（附省份与影视名人渊源介绍）、韩国首尔、日本东京及泰国海岛与泰北山城。每张卡片均支持点击“更换图片”。</p>
+        </div>
+        <!-- 区域筛选 -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="filterRegion('全部')" data-region="全部" class="region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37] bg-[#7A0C12] text-[#F3E5AB]">全部</button>
+          <button type="button" onclick="filterRegion('中国7大名城')" data-region="中国7大名城" class="region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37]/50 bg-[#FAF3DC] text-[#4A0408] hover:bg-[#F3E5AB]">中国7大名城</button>
+          <button type="button" onclick="filterRegion('韩国')" data-region="韩国" class="region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37]/50 bg-[#FAF3DC] text-[#4A0408] hover:bg-[#F3E5AB]">韩国</button>
+          <button type="button" onclick="filterRegion('日本')" data-region="日本" class="region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37]/50 bg-[#FAF3DC] text-[#4A0408] hover:bg-[#F3E5AB]">日本</button>
+          <button type="button" onclick="filterRegion('泰国')" data-region="泰国" class="region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37]/50 bg-[#FAF3DC] text-[#4A0408] hover:bg-[#F3E5AB]">泰国</button>
+        </div>
+      </div>
+
+      <!-- 目的地卡片网格 -->
+      <div id="destinations-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== 第二步：填写信息与选座 ==================== -->
+    <section id="step-2" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左侧：旅客资料表单 -->
+        <div class="lg:col-span-7 card-luxury rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-[#D4AF37]/30 pb-3">
+            <div>
+              <span class="text-xs font-bold text-[#9F7B13]">第二步 · 实名登记</span>
+              <h2 class="text-xl font-bold text-[#4A0408]">填写旅客信息</h2>
+            </div>
+            <button type="button" onclick="goToStep(1)" class="text-xs font-semibold text-[#7A0C12] underline hover:text-[#4A0408]">重新选择目的地</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2 bg-[#FAF3DC] border border-[#D4AF37]/60 rounded-xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs text-[#7A0C12]">已选目的地</div>
+                <div id="form-city-title" class="text-base font-bold text-[#4A0408]">北京 · 中国</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-[#7A0C12]">基础套餐单价</div>
+                <div id="form-city-base-price" class="text-base font-bold text-[#7A0C12]">¥4,680 / 人（含往返机票与住宿）</div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">姓名 <span class="text-red-600">*</span></label>
+              <input id="in-name" type="text" placeholder="请输入真实姓名（如：林致远）" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">身份证号 <span class="text-red-600">*</span></label>
+              <input id="in-idcard" type="text" maxlength="18" placeholder="请输入18位居民身份证号" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">护照 / 签证号码 <span class="text-red-600">*</span></label>
+              <input id="in-passport" type="text" placeholder="例如：E88451239 / 签证号" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">联系电话 <span class="text-red-600">*</span></label>
+              <input id="in-phone" type="tel" placeholder="例如：13800138000" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">电子邮箱 <span class="text-red-600">*</span></label>
+              <input id="in-email" type="email" placeholder="例如：linzhiyuan@example.com（用于接收电子票）" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">联系地址 <span class="text-red-600">*</span></label>
+              <input id="in-address" type="text" placeholder="省 / 市 / 区 / 街道详细地址" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">出发日期 <span class="text-red-600">*</span></label>
+              <input id="in-depart" type="date" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-[#4A0408] mb-1">返程日期 <span class="text-red-600">*</span></label>
+              <input id="in-return" type="date" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-[#FDFBF7] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+
+            <div class="sm:col-span-2 bg-[#FDFBF7] border border-[#D4AF37]/40 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span class="text-gray-600">自动计算行程天数：<strong id="calc-days" class="text-[#7A0C12] text-base">5 天</strong></span>
+              <span class="text-gray-600">当前舱位：<strong id="calc-cabin" class="text-[#4A0408]">经济舱</strong></span>
+              <span class="text-gray-600">已选座位：<strong id="calc-seat" class="text-[#7A0C12]">3A</strong></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="button" onclick="goToStep(1)" class="px-5 py-3 rounded-xl text-sm font-semibold border border-[#7A0C12]/30 text-[#7A0C12] hover:bg-[#FAF3DC] transition">返回上一步</button>
+            <button type="button" onclick="validateAndGoPayment()" class="flex-grow py-3 rounded-xl text-sm sm:text-base font-bold btn-crimson">确认信息并前往支付 →</button>
+          </div>
+        </div>
+
+        <!-- 右侧：互动机舱选座图 -->
+        <div class="lg:col-span-5 card-luxury rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+          <div class="border-b border-[#D4AF37]/30 pb-3">
+            <h2 class="text-xl font-bold text-[#4A0408]">互动机舱选座</h2>
+            <p class="text-xs text-gray-500 mt-0.5">请点击白色金边座位进行选择，灰色座位代表已被其他旅客预订。</p>
+          </div>
+
+          <!-- 座位图例 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#FAF3DC] px-3 py-2.5 rounded-xl border border-[#D4AF37]/40">
+            <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded border border-[#D4AF37] bg-white inline-block"></span> 可选</span>
+            <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded border border-[#D4AF37] bg-[#7A0C12] inline-block"></span> 已选</span>
+            <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded border border-[#C8C0BA] bg-[#E5E0DC] inline-block"></span> 已预订</span>
+          </div>
+
+          <!-- 机身外框 -->
+          <div class="bg-[#FDFBF7] border-2 border-[#D4AF37]/50 rounded-t-[3rem] rounded-b-2xl px-4 py-5 space-y-4">
+            <div class="text-center text-xs font-bold text-[#7A0C12] tracking-widest">▲ 机头驾驶舱方向 ▲</div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-center text-[#4A0408] bg-[#F3E5AB]/70 py-1 rounded-lg">头等舱（第 1 排）· +¥3,200</div>
+              <div id="seat-grid-first" class="space-y-2"></div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-center text-[#4A0408] bg-[#FAF3DC] py-1 rounded-lg border border-[#D4AF37]/40">商务舱（第 2 排）· +¥1,600</div>
+              <div id="seat-grid-business" class="space-y-2"></div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-center text-gray-700 bg-gray-100 py-1 rounded-lg">经济舱（第 3 - 5 排）· 标准票价</div>
+              <div id="seat-grid-economy" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- 动态总价明细 -->
+          <div class="mt-auto bg-royal-gradient text-white rounded-2xl p-4 space-y-2 text-sm border border-[#D4AF37]">
+            <div class="flex justify-between text-[#FAF3DC]/85">
+              <span>目的地基础价格</span>
+              <span id="price-base">¥4,680</span>
+            </div>
+            <div class="flex justify-between text-[#FAF3DC]/85">
+              <span>行程天数附加（超过3天每日+¥420）</span>
+              <span id="price-days-extra">¥840</span>
+            </div>
+            <div class="flex justify-between text-[#FAF3DC]/85">
+              <span>舱位升级费用</span>
+              <span id="price-cabin-extra">¥0</span>
+            </div>
+            <div class="border-t border-[#D4AF37]/40 pt-2 flex justify-between items-center font-bold text-base">
+              <span class="text-[#F3E5AB]">应付总额</span>
+              <span id="price-total" class="text-xl text-[#F3E5AB]">¥5,520</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第三步：支付方式 ==================== -->
+    <section id="step-3" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左侧：4种支付方式 -->
+        <div class="lg:col-span-8 card-luxury rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="border-b border-[#D4AF37]/30 pb-3">
+            <span class="text-xs font-bold text-[#9F7B13]">第三步 · 安全结算</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-[#4A0408]">请选择支付方式</h2>
+            <p class="text-sm text-gray-600 mt-0.5">支持二维码扫码、银行卡、四大行手机银行转账与电子钱包四种方式。</p>
+          </div>
+
+          <!-- 支付方式选项卡 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button type="button" onclick="selectPayment('二维码扫码支付')" data-pay="二维码扫码支付" class="pay-tab rounded-xl p-3 border-2 text-center transition flex flex-col items-center justify-center gap-1">
+              <span class="text-xl">▣</span>
+              <span class="text-xs font-bold">二维码扫码支付</span>
+            </button>
+            <button type="button" onclick="selectPayment('信用卡 / 借记卡')" data-pay="信用卡 / 借记卡" class="pay-tab rounded-xl p-3 border-2 text-center transition flex flex-col items-center justify-center gap-1">
+              <span class="text-xl">▭</span>
+              <span class="text-xs font-bold">信用卡 / 借记卡</span>
+            </button>
+            <button type="button" onclick="selectPayment('手机银行转账')" data-pay="手机银行转账" class="pay-tab rounded-xl p-3 border-2 text-center transition flex flex-col items-center justify-center gap-1">
+              <span class="text-xl">⌂</span>
+              <span class="text-xs font-bold">手机银行转账</span>
+            </button>
+            <button type="button" onclick="selectPayment('电子钱包')" data-pay="电子钱包" class="pay-tab rounded-xl p-3 border-2 text-center transition flex flex-col items-center justify-center gap-1">
+              <span class="text-xl">◈</span>
+              <span class="text-xs font-bold">电子钱包</span>
+            </button>
+          </div>
+
+          <!-- 方式 1：二维码扫码支付 -->
+          <div id="pay-panel-qr" class="pay-panel bg-[#FDFBF7] border border-[#D4AF37]/50 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-6">
+            <div class="bg-white p-3 rounded-2xl border-2 border-[#7A0C12] shadow-md text-center flex-shrink-0">
+              <div class="bg-[#7A0C12] text-[#F3E5AB] text-xs font-bold py-1 px-3 rounded-lg mb-2">支付宝 / 微信扫码通用</div>
+              <canvas id="payment-qr-canvas" width="156" height="156" class="mx-auto"></canvas>
+              <div class="text-[11px] text-gray-500 mt-2">请使用手机扫码完成付款</div>
+            </div>
+            <div class="space-y-2 text-sm text-center sm:text-left">
+              <h3 class="font-bold text-base text-[#4A0408]">二维码扫码支付</h3>
+              <p class="text-gray-600">收款商户：<strong>Travel 奢华环球旅行有限公司</strong></p>
+              <p class="text-gray-600">商户编号：<strong>880092613044</strong></p>
+              <div class="inline-block bg-[#FAF3DC] border border-[#D4AF37] px-4 py-2 rounded-xl">
+                <span class="text-xs text-gray-600">应付金额：</span>
+                <strong id="qr-pay-amount" class="text-lg text-[#7A0C12]">¥5,520</strong>
+              </div>
+              <p class="text-xs text-emerald-700">提示：本系统为演示环境，扫码或核对金额后点击下方“确认支付”即可生成正式票据。</p>
+            </div>
+          </div>
+
+          <!-- 方式 2：信用卡 / 借记卡 -->
+          <div id="pay-panel-card" class="pay-panel hidden bg-[#FDFBF7] border border-[#D4AF37]/50 rounded-2xl p-5 space-y-4">
+            <h3 class="font-bold text-base text-[#4A0408]">信用卡 / 借记卡支付</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-[#4A0408] mb-1">银行卡卡号</label>
+                <input id="card-num" type="text" maxlength="19" placeholder="6222 0202 0018 8888" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-[#4A0408] mb-1">持卡人姓名</label>
+                <input id="card-holder" type="text" placeholder="请输入卡面姓名" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#4A0408] mb-1">有效期（月/年）</label>
+                <input id="card-exp" type="text" maxlength="5" placeholder="08/29" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#4A0408] mb-1">背面安全码</label>
+                <input id="card-cvv" type="password" maxlength="3" placeholder="•••" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 方式 3：手机银行转账 -->
+          <div id="pay-panel-bank" class="pay-panel hidden bg-[#FDFBF7] border border-[#D4AF37]/50 rounded-2xl p-5 space-y-4">
+            <h3 class="font-bold text-base text-[#4A0408]">选择手机银行转账</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-center gap-3 p-3.5 rounded-xl border border-[#D4AF37]/50 bg-white cursor-pointer hover:border-[#7A0C12]">
+                <input type="radio" name="cn-bank" value="中国工商银行" checked class="accent-[#7A0C12] w-4 h-4" />
+                <div>
+                  <div class="font-bold text-sm text-[#7A0C12]">中国工商银行</div>
+                  <div class="text-xs text-gray-500">对公账号：0200 0045 1920 8881</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-xl border border-[#D4AF37]/50 bg-white cursor-pointer hover:border-[#7A0C12]">
+                <input type="radio" name="cn-bank" value="中国建设银行" class="accent-[#7A0C12] w-4 h-4" />
+                <div>
+                  <div class="font-bold text-sm text-[#1F4E8C]">中国建设银行</div>
+                  <div class="text-xs text-gray-500">对公账号：1100 1028 7753 2001</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-xl border border-[#D4AF37]/50 bg-white cursor-pointer hover:border-[#7A0C12]">
+                <input type="radio" name="cn-bank" value="中国银行" class="accent-[#7A0C12] w-4 h-4" />
+                <div>
+                  <div class="font-bold text-sm text-[#9B1B30]">中国银行</div>
+                  <div class="text-xs text-gray-500">对公账号：3348 5912 0044 6682</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-xl border border-[#D4AF37]/50 bg-white cursor-pointer hover:border-[#7A0C12]">
+                <input type="radio" name="cn-bank" value="招商银行" class="accent-[#7A0C12] w-4 h-4" />
+                <div>
+                  <div class="font-bold text-sm text-[#C1272D]">招商银行</div>
+                  <div class="text-xs text-gray-500">对公账号：1109 2837 4655 1099</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 方式 4：电子钱包 -->
+          <div id="pay-panel-wallet" class="pay-panel hidden bg-[#FDFBF7] border border-[#D4AF37]/50 rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-base text-[#4A0408]">电子钱包（支付宝钱包风格）</h3>
+            <p class="text-sm text-gray-600">请输入已绑定电子钱包的手机号，点击“确认支付”后将自动模拟扣款并出票。</p>
+            <div class="max-w-sm">
+              <label class="block text-xs font-semibold text-[#4A0408] mb-1">电子钱包绑定手机号</label>
+              <input id="wallet-phone" type="tel" placeholder="13800138000" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4AF37]/60 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4AF37]" />
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="button" onclick="goToStep(2)" class="px-5 py-3 rounded-xl text-sm font-semibold border border-[#7A0C12]/30 text-[#7A0C12] hover:bg-[#FAF3DC] transition">← 返回修改信息</button>
+            <button type="button" onclick="confirmPayment()" class="flex-grow py-3.5 px-6 rounded-xl text-base font-bold btn-gold">确认支付并立即出票</button>
+          </div>
+        </div>
+
+        <!-- 右侧：订单摘要 -->
+        <div class="lg:col-span-4 card-luxury rounded-2xl p-5 sm:p-6 h-fit space-y-4">
+          <h3 class="font-bold text-lg text-[#4A0408] border-b border-[#D4AF37]/30 pb-2">订单摘要</h3>
+          <div class="space-y-2.5 text-sm">
+            <div class="flex justify-between gap-2"><span class="text-gray-500">目的地：</span><strong id="sum-dest" class="text-[#4A0408] text-right">-</strong></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">旅客姓名：</span><strong id="sum-name" class="text-right">-</strong></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">行程日期：</span><strong id="sum-dates" class="text-right">-</strong></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">行程天数：</span><strong id="sum-days" class="text-right">-</strong></div>
+            <div class="flex justify-between gap-2"><span class="text-gray-500">舱位与座位：</span><strong id="sum-seat" class="text-[#7A0C12] text-right">-</strong></div>
+            <div class="border-t border-dashed border-[#D4AF37]/60 pt-2.5 flex justify-between">
+              <span class="text-gray-600">基础价格</span>
+              <span id="sum-base">¥0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">天数附加</span>
+              <span id="sum-extra-days">¥0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">舱位升级</span>
+              <span id="sum-extra-cabin">¥0</span>
+            </div>
+            <div class="bg-[#7A0C12] text-[#F3E5AB] rounded-xl p-3.5 flex justify-between items-center mt-2">
+              <span class="font-semibold">实付总金额</span>
+              <span id="sum-total" class="font-bold text-xl">¥0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 第四步：票据、收据与数据表 ==================== -->
+    <section id="step-4" class="hidden space-y-5">
+      <!-- 视图切换条 -->
+      <div class="card-luxury rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="switchDocView('receipt')" id="doc-btn-receipt" class="doc-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition border">官方电子收据</button>
+          <button type="button" onclick="switchDocView('boarding')" id="doc-btn-boarding" class="doc-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition border">可打印纸质登机牌</button>
+          <button type="button" onclick="switchDocView('mobile')" id="doc-btn-mobile" class="doc-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition border">手机端电子登机牌</button>
+          <button type="button" onclick="switchDocView('sheet')" id="doc-btn-sheet" class="doc-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition border">订单数据表</button>
+        </div>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold btn-crimson">打印当前票据</button>
+      </div>
+
+      <!-- 视图 1：官方电子收据 -->
+      <div id="doc-view-receipt" class="doc-view print-only-card card-luxury rounded-2xl p-6 sm:p-8 max-w-3xl mx-auto space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-[#D4AF37] pb-4 gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-[#4A0408]">官方电子收据</h2>
+            <p class="text-sm text-gray-600 mt-0.5">Travel 奢华环球旅行有限公司</p>
+            <p class="text-xs text-gray-500">统一社会信用代码：91110105MA029888XX · 客服热线：400-888-9966</p>
+          </div>
+          <div class="bg-[#FAF3DC] border border-[#D4AF37] rounded-xl px-4 py-2.5 sm:text-right">
+            <div class="text-xs text-[#7A0C12]">预订编号</div>
+            <div id="rc-ref" class="font-bold text-base text-[#4A0408]">-</div>
+            <div id="rc-date" class="text-xs text-gray-600 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-[#FDFBF7] p-4 rounded-xl border border-[#D4AF37]/40">
+          <div><span class="text-gray-500">旅客姓名：</span><strong id="rc-name" class="text-[#4A0408]">-</strong></div>
+          <div><span class="text-gray-500">身份证号：</span><strong id="rc-idcard">-</strong></div>
+          <div><span class="text-gray-500">护照/签证：</span><strong id="rc-passport">-</strong></div>
+          <div><span class="text-gray-500">联系电话：</span><strong id="rc-phone">-</strong></div>
+          <div><span class="text-gray-500">电子邮箱：</span><strong id="rc-email">-</strong></div>
+          <div><span class="text-gray-500">支付状态：</span><strong class="text-emerald-700">已支付</strong></div>
+          <div class="sm:col-span-2"><span class="text-gray-500">联系地址：</span><span id="rc-address">-</span></div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-[#7A0C12] text-[#F3E5AB]">
+                <th class="text-left p-3 rounded-tl-xl">费用项目</th>
+                <th class="text-center p-3">明细说明</th>
+                <th class="text-right p-3 rounded-tr-xl">金额（人民币）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#D4AF37]/30">
+              <tr>
+                <td class="p-3 font-medium">定制旅游与往返机票基础套餐</td>
+                <td id="rc-trip-desc" class="p-3 text-center text-gray-600">-</td>
+                <td id="rc-base" class="p-3 text-right">¥0</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">延长行程天数附加费用</td>
+                <td id="rc-days-desc" class="p-3 text-center text-gray-600">-</td>
+                <td id="rc-days-fee" class="p-3 text-right">¥0</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-medium">舱位升级与选座服务</td>
+                <td id="rc-seat-desc" class="p-3 text-center text-gray-600">-</td>
+                <td id="rc-cabin-fee" class="p-3 text-right">¥0</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="bg-[#FAF3DC] font-bold text-[#4A0408] text-base">
+                <td colspan="2" class="p-3 rounded-bl-xl">实付总计（支付方式：<span id="rc-method">-</span>）</td>
+                <td id="rc-total" class="p-3 text-right rounded-br-xl">¥0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="text-xs text-center text-gray-500">本电子收据由系统自动签发，祝您旅途愉快、一路顺风。</p>
+      </div>
+
+      <!-- 视图 2：可打印纸质登机牌 -->
+      <div id="doc-view-boarding" class="doc-view hidden print-only-card max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl overflow-hidden border-2 border-[#D4AF37] shadow-2xl flex flex-col md:flex-row">
+          <div class="flex-grow">
+            <div class="bg-royal-gradient px-6 py-4 flex items-center justify-between text-white border-b-2 border-[#D4AF37]">
+              <div>
+                <div class="text-xs text-[#F3E5AB] tracking-widest">纸质登机牌 · 尊享航班</div>
+                <div class="text-xl font-bold mt-0.5">Travel 奢华环球旅行</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-[#FAF3DC]/80">舱位等级</div>
+                <div id="bp-cabin" class="font-bold text-[#F3E5AB] text-base">-</div>
+              </div>
+            </div>
+
+            <div class="p-6 space-y-5">
+              <div class="flex items-center justify-between gap-4 border-b border-dashed border-[#D4AF37]/60 pb-4">
+                <div>
+                  <div class="text-xs text-gray-500">始发地</div>
+                  <div class="text-2xl font-bold text-[#4A0408]">国际枢纽机场</div>
+                  <div class="text-xs text-gray-500">登机口：07 号门</div>
+                </div>
+                <div class="flex-grow text-center">
+                  <div class="text-xs font-bold text-[#9F7B13] mb-1">航班号 888</div>
+                  <div class="flex items-center gap-2 text-[#7A0C12]">
+                    <span class="h-px flex-grow bg-[#D4AF37]"></span>
+                    <span>✈</span>
+                    <span class="h-px flex-grow bg-[#D4AF37]"></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-gray-500">目的地</div>
+                  <div id="bp-city" class="text-2xl font-bold text-[#4A0408]">-</div>
+                  <div id="bp-country" class="text-xs text-gray-500">-</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                <div><div class="text-xs text-gray-500">旅客姓名</div><div id="bp-name" class="font-bold text-[#4A0408]">-</div></div>
+                <div><div class="text-xs text-gray-500">预订编号</div><div id="bp-ref" class="font-bold text-[#7A0C12]">-</div></div>
+                <div><div class="text-xs text-gray-500">出发日期</div><div id="bp-date" class="font-bold">-</div></div>
+                <div><div class="text-xs text-gray-500">座位号</div><div id="bp-seat" class="font-bold text-xl text-[#7A0C12]">-</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧副券 -->
+          <div class="md:w-60 bg-[#FAF3DC] boarding-tear p-5 flex flex-col justify-between items-center text-center">
+            <div class="w-full space-y-2">
+              <div class="text-xs font-bold text-[#4A0408] border-b border-[#D4AF37]/50 pb-2">登机牌存根</div>
+              <div class="text-xs text-gray-500">预订编号</div>
+              <div id="bp-stub-ref" class="font-bold text-[#7A0C12] text-base">-</div>
+              <div class="text-xs text-gray-500">座位号</div>
+              <div id="bp-stub-seat" class="font-bold text-[#4A0408] text-2xl">-</div>
+            </div>
+            <div class="w-full mt-4 bg-white p-2 rounded-lg border border-[#D4AF37]/50">
+              <svg viewBox="0 0 180 42" class="w-full h-10" aria-label="条形码">
+                <rect x="2" y="2" width="3" height="38" fill="#2B1214"/>
+                <rect x="8" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="13" y="2" width="5" height="38" fill="#2B1214"/>
+                <rect x="21" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="26" y="2" width="4" height="38" fill="#2B1214"/>
+                <rect x="34" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="40" y="2" width="6" height="38" fill="#2B1214"/>
+                <rect x="50" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="56" y="2" width="4" height="38" fill="#2B1214"/>
+                <rect x="64" y="2" width="3" height="38" fill="#2B1214"/>
+                <rect x="72" y="2" width="5" height="38" fill="#2B1214"/>
+                <rect x="82" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="88" y="2" width="4" height="38" fill="#2B1214"/>
+                <rect x="96" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="102" y="2" width="6" height="38" fill="#2B1214"/>
+                <rect x="113" y="2" width="3" height="38" fill="#2B1214"/>
+                <rect x="120" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="126" y="2" width="5" height="38" fill="#2B1214"/>
+                <rect x="136" y="2" width="3" height="38" fill="#2B1214"/>
+                <rect x="144" y="2" width="4" height="38" fill="#2B1214"/>
+                <rect x="153" y="2" width="2" height="38" fill="#2B1214"/>
+                <rect x="159" y="2" width="5" height="38" fill="#2B1214"/>
+                <rect x="169" y="2" width="3" height="38" fill="#2B1214"/>
+                <rect x="175" y="2" width="2" height="38" fill="#2B1214"/>
+              </svg>
+              <div class="text-[10px] text-gray-500 mt-1 tracking-widest">登机时间 08:30</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 视图 3：手机端电子登机牌 -->
+      <div id="doc-view-mobile" class="doc-view hidden print-only-card max-w-sm mx-auto">
+        <div class="bg-white rounded-[2rem] overflow-hidden border-4 border-[#4A0408] shadow-2xl">
+          <div class="bg-royal-gradient p-5 text-center border-b-2 border-[#D4AF37]">
+            <div class="text-xs text-[#F3E5AB] tracking-widest">手机端电子登机牌</div>
+            <div class="text-lg font-bold text-white mt-0.5">Travel 奢华环球旅行</div>
+          </div>
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between bg-[#FAF3DC] border border-[#D4AF37]/60 p-3 rounded-xl">
+              <div>
+                <div class="text-[11px] text-gray-500">预订编号</div>
+                <div id="mb-ref" class="font-bold text-[#4A0408]">-</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">已出票</span>
+            </div>
+
+            <div class="text-center py-1">
+              <div class="text-xs text-gray-500">航线行程</div>
+              <div class="text-xl font-bold text-[#4A0408] mt-1">出发地 ✈ <span id="mb-city">-</span></div>
+              <div id="mb-dates" class="text-xs text-gray-600 mt-1">-</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs bg-[#FDFBF7] p-3.5 rounded-xl border border-[#D4AF37]/40">
+              <div><span class="text-gray-500 block">旅客姓名</span><strong id="mb-name" class="text-sm text-[#4A0408]">-</strong></div>
+              <div><span class="text-gray-500 block">座位 / 舱位</span><strong id="mb-seat" class="text-sm text-[#7A0C12]">-</strong></div>
+              <div><span class="text-gray-500 block">护照/签证</span><strong id="mb-passport" class="text-sm">-</strong></div>
+              <div><span class="text-gray-500 block">登机口</span><strong class="text-sm">07 号门 · 08:30</strong></div>
+            </div>
+
+            <div class="text-center pt-1">
+              <canvas id="mobile-qr-canvas" width="136" height="136" class="mx-auto border border-[#D4AF37]/50 rounded-xl p-1 bg-white"></canvas>
+              <p class="text-[11px] text-gray-500 mt-2">请向登机口工作人员出示此二维码</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 视图 4：Google Sheets 风格订单数据表 -->
+      <div id="doc-view-sheet" class="doc-view hidden print-only-card card-luxury rounded-2xl overflow-hidden">
+        <div class="p-4 sm:p-5 bg-emerald-50 border-b border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-lg text-emerald-900">Google Sheets 风格订单数据表</h3>
+            <p class="text-xs text-emerald-700 mt-0.5">全部字段为简体中文，支持一键复制表格数据或导出 CSV 文件直接导入 Google Sheets。</p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" onclick="copySheetData()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-400 hover:bg-emerald-100 transition">复制表格数据</button>
+            <button type="button" onclick="exportSheetCSV()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition shadow">导出 CSV (支持 Google Sheets)</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full sheet-table border-collapse">
+            <thead>
+              <tr>
+                <th class="text-center">序号</th>
+                <th>预订编号</th>
+                <th>旅客姓名</th>
+                <th>身份证号</th>
+                <th>护照/签证号码</th>
+                <th>联系电话</th>
+                <th>电子邮箱</th>
+                <th>目的地</th>
+                <th>出发日期</th>
+                <th>返程日期</th>
+                <th class="text-center">行程天数</th>
+                <th>舱位</th>
+                <th class="text-center">座位号</th>
+                <th>支付方式</th>
+                <th class="text-right">实付金额</th>
+                <th class="text-center">状态</th>
+              </tr>
+            </thead>
+            <tbody id="sheet-body" class="bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-[#4A0408] text-[#FAF3DC]/80 border-t-2 border-[#D4AF37] py-5 px-4 text-center text-xs mt-10 no-print">
+    <p class="text-[#F3E5AB] font-bold text-sm mb-1">Travel 奢华环球旅行</p>
+    <p>© 2026 Travel 奢华环球旅行 版权所有 · 全中文尊享预订与电子票据平台</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 目的地数据（精选纯风景与建筑实景图，含中国7大名城省份与名人渊源）
+    // =========================================================================
+    const destinations = [
+      {
+        id: 'beijing',
+        region: '中国7大名城',
+        country: '中国',
+        city: '北京',
+        province: '直辖市',
+        landmark: '故宫博物院 · 长城',
+        trivia: '首都与影视演艺核心区，众多一线演员长期居住与工作于此。',
+        basePrice: 4680,
+        image: 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'shanghai',
+        region: '中国7大名城',
+        country: '中国',
+        city: '上海',
+        province: '直辖市',
+        landmark: '外滩 · 陆家嘴天际线',
+        trivia: '时尚与国际电影节重镇，汇聚海量影视制作与时尚演艺资源。',
+        basePrice: 4880,
+        image: 'https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'chengdu',
+        region: '中国7大名城',
+        country: '中国',
+        city: '成都',
+        province: '四川省',
+        landmark: '大熊猫繁育基地 · 锦里古街',
+        trivia: '四川是知名演员与歌手的摇篮，如赵露思、李易峰、吴磊皆与此结缘。',
+        basePrice: 4280,
+        image: 'https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'hangzhou',
+        region: '中国7大名城',
+        country: '中国',
+        city: '杭州',
+        province: '浙江省',
+        landmark: '西湖山水 · 雷峰塔',
+        trivia: '浙江拥有亚洲知名横店影视城，并走出周迅、汤唯等实力派影星。',
+        basePrice: 4380,
+        image: 'https://images.unsplash.com/photo-1583248369069-9d91f1640fe6?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'xian',
+        region: '中国7大名城',
+        country: '中国',
+        city: '西安',
+        province: '陕西省',
+        landmark: '兵马俑 · 西安古城墙',
+        trivia: '陕西历史底蕴深厚，是景甜、张嘉益等多位著名演员的故乡。',
+        basePrice: 4180,
+        image: 'https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'changsha',
+        region: '中国7大名城',
+        country: '中国',
+        city: '长沙',
+        province: '湖南省',
+        landmark: '橘子洲头 · 岳麓山景',
+        trivia: '湖南卫视与芒果传媒所在地，亦是易烊千玺、张艺兴等艺人常驻地。',
+        basePrice: 3980,
+        image: 'https://images.unsplash.com/photo-1513415277900-a62401e19be4?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'harbin',
+        region: '中国7大名城',
+        country: '中国',
+        city: '哈尔滨',
+        province: '黑龙江省',
+        landmark: '圣索菲亚教堂 · 冰雪大世界',
+        trivia: '黑龙江北国风光壮丽，是李冰冰、宋佳、张天爱等名演员的故乡。',
+        basePrice: 4480,
+        image: 'https://images.unsplash.com/photo-1547981609-4b6bfe67ca0b?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'seoul',
+        region: '韩国',
+        country: '韩国',
+        city: '首尔',
+        province: '首都圈',
+        landmark: '景福宫 · 南山塔夜景',
+        trivia: '传统宫殿建筑与现代都市天际线交融，四季风景如画。',
+        basePrice: 5280,
+        image: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'tokyo',
+        region: '日本',
+        country: '日本',
+        city: '东京',
+        province: '关东地区',
+        landmark: '浅草寺 · 富士山远景',
+        trivia: '典雅神社庭院与繁华银座街景并存，感受精致东方美学。',
+        basePrice: 6880,
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'phuket',
+        region: '泰国',
+        country: '泰国',
+        city: '普吉岛',
+        province: '泰国南部海岛',
+        landmark: '安达曼海岸 · 碧蓝海湾',
+        trivia: '洁白沙滩与翡翠色海面相映成趣，是热带海岛度假典范。',
+        basePrice: 3680,
+        image: 'https://images.unsplash.com/photo-1589394815804-964ed0be2eb5?auto=format&fit=crop&w=900&q=80'
+      },
+      {
+        id: 'chiangmai',
+        region: '泰国',
+        country: '泰国',
+        city: '清迈',
+        province: '泰国北部山城',
+        landmark: '双龙寺 · 泰北云海山谷',
+        trivia: '兰纳古城与金色寺庙坐落翠绿群山之间，宁静而悠远。',
+        basePrice: 3380,
+        image: 'https://images.unsplash.com/photo-1598935898639-81586f7d2129?auto=format&fit=crop&w=900&q=80'
+      }
+    ];
+
+    // 红金明信片 SVG 兜底图（若外链图片加载失败自动启用）
+    function makeFallbackPostcard(city, country) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+          <defs>
+            <linearGradient id="crimsonBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4A0408"/>
+              <stop offset="55%" stop-color="#7A0C12"/>
+              <stop offset="100%" stop-color="#3A0306"/>
+            </linearGradient>
+            <linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#D4AF37"/>
+              <stop offset="50%" stop-color="#F3E5AB"/>
+              <stop offset="100%" stop-color="#C59B27"/>
+            </linearGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#crimsonBg)"/>
+          <circle cx="640" cy="135" r="90" fill="url(#goldLine)" opacity="0.2"/>
+          <path d="M0 365 Q 200 250 400 340 T 800 295 L 800 500 L 0 500 Z" fill="#320205" opacity="0.72"/>
+          <rect x="26" y="26" width="748" height="448" rx="18" fill="none" stroke="url(#goldLine)" stroke-width="3" opacity="0.8"/>
+          <text x="400" y="205" text-anchor="middle" fill="#F3E5AB" font-size="24" font-family="sans-serif" font-weight="bold">${country}</text>
+          <text x="400" y="275" text-anchor="middle" fill="#FFFFFF" font-size="56" font-family="sans-serif" font-weight="bold">${city}</text>
+          <text x="400" y="328" text-anchor="middle" fill="#FAF3DC" font-size="18" font-family="sans-serif" opacity="0.9">Travel 奢华环球旅行</text>
+        </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // 应用状态
+    let currentRegion = '全部';
+    let selectedCity = destinations[0];
+    let selectedSeat = '3A';
+    let selectedCabin = '经济舱';
+    let selectedCabinFee = 0;
+    let selectedPayMethod = '二维码扫码支付';
+    let editingCityId = null;
+    const customCityImages = {};
+
+    // 预设已预订座位
+    const occupiedSeats = new Set(['1A', '1D', '2B', '2C', '3C', '4B', '4D', '5A']);
+
+    // 订单记录数组（用于 Google Sheets 风格表格）
+    const orders = [
+      {
+        ref: 'TRV20260001',
+        name: '沈清禾',
+        idcard: '110105199605182314',
+        passport: 'E77392014',
+        phone: '13911223344',
+        email: 'qinghe@example.com',
+        address: '北京市朝阳区建国路88号',
+        destination: '中国 · 成都',
+        departDate: '2026-12-22',
+        returnDate: '2026-12-26',
+        days: 5,
+        cabin: '商务舱',
+        seat: '2A',
+        payMethod: '二维码扫码支付',
+        basePrice: 4280,
+        daysFee: 840,
+        cabinFee: 1600,
+        total: 6720,
+        status: '已支付'
+      }
+    ];
+    let activeOrder = orders[0];
+
+    // =========================================================================
+    // 2. 轻提示 Toast
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-red-900 border-red-400' : 'bg-[#4A0408] border-[#D4AF37]';
+      el.className = `${cls} border text-[#FAF3DC] px-4 py-3 rounded-xl shadow-xl text-sm flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+      el.innerHTML = `<span>${type === 'error' ? '⚠' : '✦'}</span><span>${msg}</span>`;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 3. 四步导航切换
+    // =========================================================================
+    function goToStep(step) {
+      for (let i = 1; i <= 4; i++) {
+        const sec = document.getElementById(`step-${i}`);
+        const tab = document.getElementById(`tab-step-${i}`);
+        const badge = tab.querySelector('.step-badge');
+        if (i === step) {
+          sec.classList.remove('hidden');
+          tab.className = 'step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold transition bg-[#D4AF37] text-[#4A0408] shadow';
+          badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-[#4A0408] text-[#F3E5AB]';
+        } else {
+          sec.classList.add('hidden');
+          tab.className = 'step-tab flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition bg-[#5A060B] text-[#FAF3DC]/90 hover:bg-[#7A0C12]';
+          badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-[#3A0306] text-[#F3E5AB]';
+        }
+      }
+      refreshPricingAndSummaries();
+      if (step === 3) {
+        renderQRCode('payment-qr-canvas', `TRAVEL-PAY:${getPricing().total}:${selectedCity.city}`);
+      }
+      if (step === 4) {
+        renderDocuments(activeOrder);
+        renderSheetTable();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 4. 第一步：目的地卡片与自定义换图
+    // =========================================================================
+    function filterRegion(region) {
+      currentRegion = region;
+      document.querySelectorAll('.region-btn').forEach(btn => {
+        if (btn.dataset.region === region) {
+          btn.className = 'region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37] bg-[#7A0C12] text-[#F3E5AB]';
+        } else {
+          btn.className = 'region-btn px-4 py-2 rounded-xl text-sm font-semibold transition border border-[#D4AF37]/50 bg-[#FAF3DC] text-[#4A0408] hover:bg-[#F3E5AB]';
+        }
+      });
+      renderDestinations();
+    }
+
+    function renderDestinations() {
+      const grid = document.getElementById('destinations-grid');
+      const list = currentRegion === '全部' ? destinations : destinations.filter(d => d.region === currentRegion);
+
+      grid.innerHTML = list.map(d => {
+        const isCurrent = selectedCity.id === d.id;
+        const imgSrc = customCityImages[d.id] || d.image;
+        const fallback = makeFallbackPostcard(d.city, d.country);
+        return `
+          <article class="card-luxury rounded-2xl overflow-hidden flex flex-col transition duration-200 ${isCurrent ? 'gold-border-glow' : 'hover:-translate-y-1'}">
+            <div class="relative h-52 bg-[#4A0408] overflow-hidden group">
+              <img
+                src="${imgSrc}"
+                alt="${d.city}风景建筑"
+                onerror="this.onerror=null; this.src='${fallback}';"
+                class="w-full h-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"></div>
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#4A0408]/90 text-[#F3E5AB] text-xs font-semibold border border-[#D4AF37]/70">${d.country} · ${d.province}</span>
+              <button type="button" onclick="openImageModal('${d.id}')" class="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-[#FAF3DC] text-[#4A0408] text-xs font-bold shadow transition">更换图片</button>
+              <div class="absolute bottom-3 left-3 right-3 text-white">
+                <h3 class="text-xl font-bold tracking-wide">${d.city}</h3>
+                <p class="text-xs text-[#F3E5AB] mt-0.5 truncate">地标：${d.landmark}</p>
+              </div>
+            </div>
+            <div class="p-4 flex flex-col flex-grow justify-between gap-3">
+              <p class="text-xs text-gray-600 bg-[#FDFBF7] border border-[#D4AF37]/30 rounded-xl p-2.5 leading-relaxed">${d.trivia}</p>
+              <div class="flex items-center justify-between pt-2 border-t border-[#D4AF37]/25">
+                <div>
+                  <div class="text-[11px] text-gray-500">基础价格</div>
+                  <div class="text-lg font-bold text-[#7A0C12]">¥${d.basePrice.toLocaleString()}</div>
+                </div>
+                <button type="button" onclick="chooseDestination('${d.id}')" class="px-4 py-2 rounded-xl text-sm font-bold ${isCurrent ? 'btn-gold' : 'btn-crimson'}">
+                  ${isCurrent ? '已选此地' : '选择并预订'}
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function chooseDestination(id) {
+      selectedCity = destinations.find(d => d.id === id);
+      renderDestinations();
+      refreshPricingAndSummaries();
+      showToast(`已选择目的地：${selectedCity.city}（${selectedCity.country}）`);
+      setTimeout(() => goToStep(2), 380);
+    }
+
+    function openImageModal(cityId) {
+      editingCityId = cityId;
+      const city = destinations.find(d => d.id === cityId);
+      document.getElementById('modal-city-label').textContent = `当前城市：${city.city}（${city.country}）`;
+      document.getElementById('modal-file-input').value = '';
+      document.getElementById('modal-url-input').value = '';
+      const modal = document.getElementById('image-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById('image-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingCityId = null;
+    }
+
+    function applyCustomImage() {
+      if (!editingCityId) return;
+      const file = document.getElementById('modal-file-input').files[0];
+      const url = document.getElementById('modal-url-input').value.trim();
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          customCityImages[editingCityId] = e.target.result;
+          renderDestinations();
+          closeImageModal();
+          showToast('已成功更换为本地上传的风景图片');
+        };
+        reader.readAsDataURL(file);
+      } else if (url) {
+        customCityImages[editingCityId] = url;
+        renderDestinations();
+        closeImageModal();
+        showToast('已成功更换为自定义图片链接');
+      } else {
+        showToast('请先选择本地图片文件或输入图片直链地址', 'error');
+      }
+    }
+
+    function restoreDefaultImage() {
+      if (editingCityId && customCityImages[editingCityId]) {
+        delete customCityImages[editingCityId];
+        renderDestinations();
+        showToast('已恢复默认目的地风景图');
+      }
+      closeImageModal();
+    }
+
+    // =========================================================================
+    // 5. 第二步：日期天数计算、机舱选座与动态定价
+    // =========================================================================
+    function initDefaultDates() {
+      const today = new Date();
+      const depart = new Date(today);
+      depart.setDate(today.getDate() + 7);
+      const ret = new Date(depart);
+      ret.setDate(depart.getDate() + 4);
+
+      const fmt = d => d.toISOString().split('T')[0];
+      const dIn = document.getElementById('in-depart');
+      const rIn = document.getElementById('in-return');
+      dIn.value = fmt(depart);
+      rIn.value = fmt(ret);
+      dIn.addEventListener('change', refreshPricingAndSummaries);
+      rIn.addEventListener('change', refreshPricingAndSummaries);
+      document.getElementById('in-name').addEventListener('input', refreshPricingAndSummaries);
+    }
+
+    function getTripDays() {
+      const d1 = document.getElementById('in-depart').value;
+      const d2 = document.getElementById('in-return').value;
+      if (!d1 || !d2) return 5;
+      const diff = Math.round((new Date(d2) - new Date(d1)) / (1000 * 60 * 60 * 24)) + 1;
+      return diff >= 1 ? diff : 1;
+    }
+
+    function getPricing() {
+      const days = getTripDays();
+      const base = selectedCity.basePrice;
+      const daysFee = days > 3 ? (days - 3) * 420 : 0;
+      const cabinFee = selectedCabinFee;
+      return { days, base, daysFee, cabinFee, total: base + daysFee + cabinFee };
+    }
+
+    function renderSeatMap() {
+      const cols = ['A', 'B', 'AISLE', 'C', 'D'];
+      const buildRow = (row, cabinName, extraFee) => `
+        <div class="grid grid-cols-5 gap-2 items-center text-center">
+          ${cols.map(c => {
+            if (c === 'AISLE') return `<div class="text-xs font-bold text-gray-400">${row}</div>`;
+            const id = `${row}${c}`;
+            const isOcc = occupiedSeats.has(id);
+            const isSel = selectedSeat === id;
+            const cls = isOcc ? 'seat-occupied' : isSel ? 'seat-selected' : 'seat-available';
+            const label = isOcc ? '已售' : id;
+            return `<button type="button" ${isOcc ? 'disabled' : `onclick="pickSeat('${id}','${cabinName}',${extraFee})"`} class="seat-btn py-2 rounded-lg text-xs font-bold ${cls}">${label}</button>`;
+          }).join('')}
+        </div>`;
+
+      document.getElementById('seat-grid-first').innerHTML = buildRow(1, '头等舱', 3200);
+      document.getElementById('seat-grid-business').innerHTML = buildRow(2, '商务舱', 1600);
+      document.getElementById('seat-grid-economy').innerHTML = [3, 4, 5].map(r => buildRow(r, '经济舱', 0)).join('');
+    }
+
+    function pickSeat(id, cabinName, fee) {
+      selectedSeat = id;
+      selectedCabin = cabinName;
+      selectedCabinFee = fee;
+      renderSeatMap();
+      refreshPricingAndSummaries();
+    }
+
+    function refreshPricingAndSummaries() {
+      const p = getPricing();
+      const d1 = document.getElementById('in-depart').value || '-';
+      const d2 = document.getElementById('in-return').value || '-';
+      const name = document.getElementById('in-name').value.trim() || '待填写';
+
+      document.getElementById('header-dest-text').textContent = `${selectedCity.city}（${selectedCity.country}）`;
+      document.getElementById('header-price-text').textContent = `¥${p.total.toLocaleString()}`;
+
+      document.getElementById('form-city-title').textContent = `${selectedCity.city} · ${selectedCity.country}（${selectedCity.province}）`;
+      document.getElementById('form-city-base-price').textContent = `¥${p.base.toLocaleString()} / 人`;
+
+      document.getElementById('calc-days').textContent = `${p.days} 天`;
+      document.getElementById('calc-cabin').textContent = selectedCabin;
+      document.getElementById('calc-seat').textContent = selectedSeat;
+
+      document.getElementById('price-base').textContent = `¥${p.base.toLocaleString()}`;
+      document.getElementById('price-days-extra').textContent = `¥${p.daysFee.toLocaleString()}`;
+      document.getElementById('price-cabin-extra').textContent = `¥${p.cabinFee.toLocaleString()}`;
+      document.getElementById('price-total').textContent = `¥${p.total.toLocaleString()}`;
+
+      document.getElementById('sum-dest').textContent = `${selectedCity.country} · ${selectedCity.city}`;
+      document.getElementById('sum-name').textContent = name;
+      document.getElementById('sum-dates').textContent = `${d1} 至 ${d2}`;
+      document.getElementById('sum-days').textContent = `${p.days} 天`;
+      document.getElementById('sum-seat').textContent = `${selectedCabin} · ${selectedSeat}`;
+      document.getElementById('sum-base').textContent = `¥${p.base.toLocaleString()}`;
+      document.getElementById('sum-extra-days').textContent = `¥${p.daysFee.toLocaleString()}`;
+      document.getElementById('sum-extra-cabin').textContent = `¥${p.cabinFee.toLocaleString()}`;
+      document.getElementById('sum-total').textContent = `¥${p.total.toLocaleString()}`;
+      document.getElementById('qr-pay-amount').textContent = `¥${p.total.toLocaleString()}`;
+    }
+
+    function validateAndGoPayment() {
+      const name = document.getElementById('in-name').value.trim();
+      const idcard = document.getElementById('in-idcard').value.trim();
+      const passport = document.getElementById('in-passport').value.trim();
+      const phone = document.getElementById('in-phone').value.trim();
+      const email = document.getElementById('in-email').value.trim();
+      const address = document.getElementById('in-address').value.trim();
+
+      if (!name || !idcard || !passport || !phone || !email || !address) {
+        showToast('请完整填写所有带星号的旅客必填信息', 'error');
+        return;
+      }
+      goToStep(3);
+    }
+
+    // =========================================================================
+    // 6. 第三步：支付切换与二维码绘制
+    // =========================================================================
+    function selectPayment(method) {
+      selectedPayMethod = method;
+      document.querySelectorAll('.pay-tab').forEach(btn => {
+        if (btn.dataset.pay === method) {
+          btn.className = 'pay-tab rounded-xl p-3 border-2 text-center transition flex flex-col items-center justify-center gap-1 border-[#7A0C12] bg-[#FAF3DC] text-[#4A0408] shadow';
+        } else {
+          btn.className = 'pay-tab rounded-xl p-3 border-2 text-center transition flex flex-col items-center justify-center gap-1 border-[#D4AF37]/40 bg-white text-gray-600 hover:border-[#D4AF37]';
+        }
+      });
+
+      document.getElementById('pay-panel-qr').classList.toggle('hidden', method !== '二维码扫码支付');
+      document.getElementById('pay-panel-card').classList.toggle('hidden', method !== '信用卡 / 借记卡');
+      document.getElementById('pay-panel-bank').classList.toggle('hidden', method !== '手机银行转账');
+      document.getElementById('pay-panel-wallet').classList.toggle('hidden', method !== '电子钱包');
+    }
+
+    function renderQRCode(canvasId, text) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      const grid = 21;
+      const cell = size / grid;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#2B1214';
+
+      const drawCorner = (r, c) => {
+        for (let i = 0; i < 7; i++) {
+          for (let j = 0; j < 7; j++) {
+            const isBorder = i === 0 || i === 6 || j === 0 || j === 6;
+            const isCenter = i >= 2 && i <= 4 && j >= 2 && j <= 4;
+            if (isBorder || isCenter) ctx.fillRect((c + j) * cell, (r + i) * cell, cell, cell);
+          }
+        }
+      };
+      drawCorner(0, 0);
+      drawCorner(0, grid - 7);
+      drawCorner(grid - 7, 0);
+
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const skip = (r < 8 && c < 8) || (r < 8 && c >= grid - 8) || (r >= grid - 8 && c < 8);
+          if (!skip) {
+            hash = (hash * 1664525 + 1013904223) | 0;
+            if (Math.abs(hash) % 10 < 5) ctx.fillRect(c * cell, r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function confirmPayment() {
+      const p = getPricing();
+      let payLabel = selectedPayMethod;
+      if (selectedPayMethod === '手机银行转账') {
+        const bank = document.querySelector('input[name="cn-bank"]:checked');
+        if (bank) payLabel = `手机银行转账（${bank.value}）`;
+      }
+
+      const ref = 'TRV2026' + String(Math.floor(1000 + Math.random() * 9000));
+      const newOrder = {
+        ref,
+        name: document.getElementById('in-name').value.trim(),
+        idcard: document.getElementById('in-idcard').value.trim(),
+        passport: document.getElementById('in-passport').value.trim(),
+        phone: document.getElementById('in-phone').value.trim(),
+        email: document.getElementById('in-email').value.trim(),
+        address: document.getElementById('in-address').value.trim(),
+        country: selectedCity.country,
+        city: selectedCity.city,
+        destination: `${selectedCity.country} · ${selectedCity.city}`,
+        departDate: document.getElementById('in-depart').value,
+        returnDate: document.getElementById('in-return').value,
+        days: p.days,
+        cabin: selectedCabin,
+        seat: selectedSeat,
+        payMethod: payLabel,
+        basePrice: p.base,
+        daysFee: p.daysFee,
+        cabinFee: p.cabinFee,
+        total: p.total,
+        status: '已支付'
+      };
+
+      orders.unshift(newOrder);
+      activeOrder = newOrder;
+      occupiedSeats.add(selectedSeat);
+      renderSeatMap();
+
+      showToast(`支付成功！预订编号 ${ref} 已生成`);
+      goToStep(4);
+      switchDocView('receipt');
+    }
+
+    // =========================================================================
+    // 7. 第四步：票据切换、渲染与 Google Sheets 导出
+    // =========================================================================
+    function switchDocView(view) {
+      ['receipt', 'boarding', 'mobile', 'sheet'].forEach(v => {
+        document.getElementById(`doc-view-${v}`).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById(`doc-btn-${v}`);
+        if (v === view) {
+          btn.className = 'doc-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition border bg-[#7A0C12] text-[#F3E5AB] border-[#7A0C12] shadow';
+        } else {
+          btn.className = 'doc-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition border bg-[#FAF3DC] text-[#4A0408] border-[#D4AF37]/50 hover:bg-[#F3E5AB]';
+        }
+      });
+      if (view === 'mobile' && activeOrder) {
+        renderQRCode('mobile-qr-canvas', `TICKET:${activeOrder.ref}:${activeOrder.seat}`);
+      }
+    }
+
+    function renderDocuments(o) {
+      if (!o) return;
+      const parts = o.destination.split('·');
+      const country = o.country || (parts[0] ? parts[0].trim() : '');
+      const city = o.city || (parts[1] ? parts[1].trim() : o.destination);
+
+      // 官方收据
+      document.getElementById('rc-ref').textContent = o.ref;
+      document.getElementById('rc-date').textContent = `开票日期：${new Date().toLocaleDateString('zh-CN')}`;
+      document.getElementById('rc-name').textContent = o.name;
+      document.getElementById('rc-idcard').textContent = o.idcard;
+      document.getElementById('rc-passport').textContent = o.passport;
+      document.getElementById('rc-phone').textContent = o.phone;
+      document.getElementById('rc-email').textContent = o.email;
+      document.getElementById('rc-address').textContent = o.address;
+      document.getElementById('rc-trip-desc').textContent = `${o.destination}（${o.departDate} 至 ${o.returnDate}）`;
+      document.getElementById('rc-base').textContent = `¥${o.basePrice.toLocaleString()}`;
+      document.getElementById('rc-days-desc').textContent = `共 ${o.days} 天`;
+      document.getElementById('rc-days-fee').textContent = `¥${o.daysFee.toLocaleString()}`;
+      document.getElementById('rc-seat-desc').textContent = `${o.cabin} · 座位 ${o.seat}`;
+      document.getElementById('rc-cabin-fee').textContent = `¥${o.cabinFee.toLocaleString()}`;
+      document.getElementById('rc-method').textContent = o.payMethod;
+      document.getElementById('rc-total').textContent = `¥${o.total.toLocaleString()}`;
+
+      // 纸质登机牌
+      document.getElementById('bp-cabin').textContent = o.cabin;
+      document.getElementById('bp-city').textContent = city;
+      document.getElementById('bp-country').textContent = country;
+      document.getElementById('bp-name').textContent = o.name;
+      document.getElementById('bp-ref').textContent = o.ref;
+      document.getElementById('bp-date').textContent = o.departDate;
+      document.getElementById('bp-seat').textContent = o.seat;
+      document.getElementById('bp-stub-ref').textContent = o.ref;
+      document.getElementById('bp-stub-seat').textContent = o.seat;
+
+      // 手机端电子登机牌
+      document.getElementById('mb-ref').textContent = o.ref;
+      document.getElementById('mb-city').textContent = city;
+      document.getElementById('mb-dates').textContent = `${o.departDate} 至 ${o.returnDate}（${o.days} 天）`;
+      document.getElementById('mb-name').textContent = o.name;
+      document.getElementById('mb-seat').textContent = `${o.seat} · ${o.cabin}`;
+      document.getElementById('mb-passport').textContent = o.passport;
+      renderQRCode('mobile-qr-canvas', `TICKET:${o.ref}:${o.seat}`);
+    }
+
+    function renderSheetTable() {
+      document.getElementById('sheet-body').innerHTML = orders.map((o, i) => `
+        <tr class="hover:bg-[#FAF3DC]/45">
+          <td class="text-center font-semibold text-gray-500">${i + 1}</td>
+          <td class="font-bold text-[#7A0C12]">${o.ref}</td>
+          <td>${o.name}</td>
+          <td>${o.idcard}</td>
+          <td>${o.passport}</td>
+          <td>${o.phone}</td>
+          <td>${o.email}</td>
+          <td>${o.destination}</td>
+          <td>${o.departDate}</td>
+          <td>${o.returnDate}</td>
+          <td class="text-center">${o.days}</td>
+          <td>${o.cabin}</td>
+          <td class="text-center font-bold">${o.seat}</td>
+          <td>${o.payMethod}</td>
+          <td class="text-right font-bold text-[#4A0408]">¥${o.total.toLocaleString()}</td>
+          <td class="text-center"><span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">${o.status}</span></td>
+        </tr>`).join('');
+    }
+
+    function copySheetData() {
+      const headers = ['序号', '预订编号', '旅客姓名', '身份证号', '护照/签证号码', '联系电话', '电子邮箱', '目的地', '出发日期', '返程日期', '行程天数', '舱位', '座位号', '支付方式', '实付金额', '状态'];
+      const rows = orders.map((o, i) => [
+        i + 1, o.ref, o.name, `'${o.idcard}`, o.passport, o.phone, o.email, o.destination,
+        o.departDate, o.returnDate, o.days, o.cabin, o.seat, o.payMethod, o.total, o.status
+      ].join('\t'));
+
+      const ta = document.createElement('textarea');
+      ta.value = [headers.join('\t'), ...rows].join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('表格数据已复制，可直接粘贴到电子表格中');
+    }
+
+    function exportSheetCSV() {
+      const headers = ['序号', '预订编号', '旅客姓名', '身份证号', '护照/签证号码', '联系电话', '电子邮箱', '目的地', '出发日期', '返程日期', '行程天数', '舱位', '座位号', '支付方式', '实付金额', '状态'];
+      const rows = orders.map((o, i) => [
+        i + 1, o.ref, `"${o.name}"`, `"'${o.idcard}"`, `"${o.passport}"`, `"${o.phone}"`, `"${o.email}"`,
+        `"${o.destination}"`, o.departDate, o.returnDate, o.days, `"${o.cabin}"`, o.seat, `"${o.payMethod}"`, o.total, `"${o.status}"`
+      ].join(','));
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Travel奢华环球旅行_订单数据表.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已成功导出中文 CSV 文件，支持直接导入 Google Sheets');
+    }
+
+    // 初始化
+    window.onload = function() {
+      initDefaultDates();
+      renderDestinations();
+      renderSeatMap();
+      selectPayment('二维码扫码支付');
+      switchDocView('receipt');
+      goToStep(1);
+    };
+  </script>
+</body>
+</html>
